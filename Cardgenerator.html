@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imtiaz ID Card Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* ID Card Specific Styles - Kept for print precision */
+        .preview-section.active {
+            display: block !important;
+        }
+
+        .id-card {
+            width: 5cm;
+            height: 8cm;
+            max-width: 5cm;
+            max-height: 8cm;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+            box-sizing: border-box;
+            transform: scale(0.85);
+        }
+
+
+
+        /* Loading State */
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            min-height: 300px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #2E5C99;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            font-size: 1.1rem;
+            color: #2E5C99;
+            font-weight: 600;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Front Card Styles */
+        .card-front {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4a90e2 100%);
+            margin: -12px -12px 0px -12px;
+            padding: 3px;
+            text-align: center;
+            height: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-logo {
+            max-width: 165px;
+            max-height: 36px;
+            object-fit: contain;
+            margin: 8px auto;
+            display: block;
+        }
+
+        .card-photo {
+            width: 90px;
+            height: 110px;
+            margin: 8px auto 8px;
+            border: none;
+            border-radius: 5px;
+            overflow: hidden;
+            background: #f0f0f0;
+        }
+
+        .card-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-name {
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 3px;
+            line-height: 1.1;
+        }
+
+        .card-designation {
+            text-align: center;
+            font-size: 9px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+
+        .card-info {
+            font-size: 8.5px;
+            line-height: 1.4;
+        }
+
+        .card-info-row {
+            display: flex;
+            margin-bottom: 3px;
+        }
+
+        .card-info-label {
+            font-weight: bold;
+            min-width: 70px;
+            color: #333;
+        }
+
+        .card-info-value {
+            color: #555;
+            flex: 1;
+        }
+
+        .card-signature {
+            margin-top: auto;
+            text-align: center;
+            border-top: 1px solid #ddd;
+            padding-top: 6px;
+        }
+
+        .card-signature-image {
+            width: 70px;
+            height: 28px;
+            margin: 0 auto 2px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80"><path d="M20,50 Q40,20 60,40 T100,50 Q120,30 140,50 T180,50" stroke="%23003366" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40,55 Q50,45 60,55" stroke="%23003366" stroke-width="2" fill="none"/><path d="M100,55 L120,45 L140,60" stroke="%23003366" stroke-width="2" fill="none" stroke-linecap="round"/></svg>') no-repeat center;
+            background-size: contain;
+        }
+
+        .card-signature-text {
+            font-size: 6.5px;
+            color: #666;
+            line-height: 1.2;
+        }
+
+        .card-footer {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4a90e2 100%);
+            margin: auto -12px -12px -12px;
+            padding: 3px;
+            height: 15px;
+        }
+
+        /* Back Card Styles */
+        .card-back {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            font-size: 8px;
+        }
+
+        .card-back .card-header {
+            margin-bottom: 8px;
+        }
+
+        .card-back .card-logo {
+            filter: brightness(0) invert(1);
+        }
+
+        .back-section {
+            margin-bottom: 6px;
+        }
+
+        .back-label {
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 2px;
+            font-size: 8px;
+        }
+
+        .back-value {
+            color: #363636;
+            font-size: 7.5px;
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+
+        .back-divider {
+            border-top: 1px solid #ddd;
+            margin: 6px 0;
+            display: none;
+        }
+
+        .return-info {
+            margin-top: auto;
+            padding-top: 6px;
+            border-top: none;
+        }
+
+        .return-title {
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 3px;
+            font-size: 8px;
+        }
+
+        .return-logo {
+            max-width: 135px;
+            max-height: 32px;
+            object-fit: contain;
+            margin-bottom: 3px;
+        }
+
+        .return-address {
+            font-size: 6.5px;
+            line-height: 1.3;
+            color: #666;
+        }
+
+        .return-contact {
+            font-size: 6.5px;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        /* Accessibility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                background: white;
+            }
+
+            .top-navbar,
+            nav,
+            .navbar-content,
+            .header,
+            .form-section,
+            .button-group,
+            .btn-print-individual,
+            .btn-save-individual,
+            .card-actions,
+            .preview-section h2 {
+                display: none !important;
+            }
+
+            .preview-section {
+                display: block !important;
+                box-shadow: none;
+                padding: 0 !important;
+                background: white;
+            }
+
+            .main-content {
+                display: block;
+                padding: 0;
+            }
+
+            .cards-container {
+                page-break-inside: avoid;
+                margin: 0;
+                padding: 0;
+            }
+
+            .card-wrapper {
+                page-break-inside: avoid;
+            }
+
+            .id-card {
+                page-break-inside: avoid;
+                box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+            }
+
+            .card-wrapper.print-hide {
+                display: none !important;
+            }
+
+            /* Force print backgrounds */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+
+            .card-header,
+            .card-footer {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800 min-h-screen">
+    <!-- Top Navigation Bar -->
+    <nav class="bg-[#4169E1] py-4 shadow-md text-white">
+        <div class="max-w-[1400px] mx-auto px-8 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="bg-white px-3 py-1 rounded flex items-center justify-center h-10">
+                    <img src="Asset/logo.png" alt="Imtiaz Logo" class="h-6 w-auto object-contain">
+                </div>
+                <h1 class="text-white text-xl font-medium m-0">ID Card Generator</h1>
+            </div>
+            <div class="text-white text-sm font-medium">
+                Welcome, Employee
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-[1400px] mx-auto my-5 bg-white rounded-lg overflow-hidden shadow-sm">
+        <header class="bg-white text-gray-800 p-8 pb-2 text-left border-b-0">
+            <h1 class="text-3xl mb-2 text-black font-semibold">Imtiaz ID Card Generator</h1>
+            <p class="text-base text-gray-600 mb-0">Fill out the form below to generate your ID card. Your request will be processed immediately.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 p-8">
+            <!-- Front Card Form -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-sm">
+                <h2 class="text-[#1e3c72] mb-5 text-xl border-b-2 border-[#2a5298] pb-2 font-semibold">Front Card Information</h2>
+                <form id="frontForm">
+                    <!-- Image Upload Row -->
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="flex flex-col">
+                            <label for="companyLogo" class="block mb-2 font-semibold text-gray-800 text-sm">Company Logo <span aria-label="required">*</span></label>
+                            <input type="file" id="companyLogo" accept="image/*" aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                            <div class="w-full h-[100px] border-2 border-dashed border-gray-300 rounded-lg mt-2 flex items-center justify-center overflow-hidden bg-gray-50 empty:after:content-['No_image'] empty:after:text-gray-400 empty:after:text-xs" id="logoPreview"></div>
+                            <small class="text-gray-500 text-[11px] block mt-1">Recommended: PNG, Max 165px</small>
+                        </div>
+
+                        <div class="flex flex-col">
+                            <label for="employeePhoto" class="block mb-2 font-semibold text-gray-800 text-sm">Employee Photo <span aria-label="required">*</span></label>
+                            <input type="file" id="employeePhoto" accept="image/*" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                            <div class="w-full h-[100px] border-2 border-dashed border-gray-300 rounded-lg mt-2 flex items-center justify-center overflow-hidden bg-gray-50 empty:after:content-['No_image'] empty:after:text-gray-400 empty:after:text-xs" id="photoPreview"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="employeeName" class="block mb-2 font-semibold text-gray-800 text-sm">Employee Name <span aria-label="required">*</span></label>
+                        <input type="text" id="employeeName" value="Muhammad Saqib Hussain" placeholder="Muhammad Saqib Hussain" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="designation" class="block mb-2 font-semibold text-gray-800 text-sm">Designation <span aria-label="required">*</span></label>
+                        <input type="text" id="designation" value="UI/UX Developer" placeholder="UI/UX Developer" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="employeeId" class="block mb-2 font-semibold text-gray-800 text-sm">Employee ID <span aria-label="required">*</span></label>
+                        <input type="text" id="employeeId" value="58340" placeholder="58340" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="division" class="block mb-2 font-semibold text-gray-800 text-sm">Division <span aria-label="required">*</span></label>
+                        <input type="text" id="division" value="Information Technology" placeholder="Information Technology" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="location" class="block mb-2 font-semibold text-gray-800 text-sm">Location <span aria-label="required">*</span></label>
+                        <input type="text" id="location" value="Head Office" placeholder="Head Office" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+                </form>
+            </div>
+
+            <!-- Back Card Form -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-sm">
+                <h2 class="text-[#1e3c72] mb-5 text-xl border-b-2 border-[#2a5298] pb-2 font-semibold">Back Card Information</h2>
+                <form id="backForm">
+                    <div class="mb-4">
+                        <label for="fatherName" class="block mb-2 font-semibold text-gray-800 text-sm">Father's Name <span aria-label="required">*</span></label>
+                        <input type="text" id="fatherName" value="Muhammad Saleem" placeholder="Muhammad Saleem" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="cnic" class="block mb-2 font-semibold text-gray-800 text-sm">CNIC <span aria-label="required">*</span></label>
+                        <input type="text" id="cnic" value="42201-4262132-5" placeholder="42201-4262132-5" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="bloodGroup" class="block mb-2 font-semibold text-gray-800 text-sm">Blood Group</label>
+                        <select id="bloodGroup" aria-label="Blood Group" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                            <option value="N/A" selected>N/A</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="address" class="block mb-2 font-semibold text-gray-800 text-sm">Address <span aria-label="required">*</span></label>
+                        <textarea id="address" placeholder="House no. R-125, 13D/2, PRECHS, Gulshan e Iqbal, Karachi." required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white min-h-[60px] resize-y">House no. R-125, 13D/2, PRECHS, Gulshan e Iqbal, Karachi.</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="issueDate" class="block mb-2 font-semibold text-gray-800 text-sm">Card Issue Date <span aria-label="required">*</span></label>
+                        <input type="date" id="issueDate" required aria-required="true" class="w-full p-2 border-2 border-gray-300 rounded text-sm transition-all focus:outline-none focus:border-[#2a5298] focus:ring-2 focus:ring-[#2a5298]/10 bg-white">
+                    </div>
+                </form>
+
+                <div class="mt-8 flex gap-4">
+                    <button type="button" class="w-full bg-gradient-to-r from-[#1e3c72] to-[#2a5298] text-white py-3 px-6 rounded font-semibold text-base hover:shadow-lg transition-all uppercase tracking-wide" id="generateBtn" aria-label="Generate ID Card">
+                        Generate Card
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview Section -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-sm hidden preview-section" id="previewSection">
+                <h2 class="text-[#1e3c72] mb-5 text-xl border-b-2 border-[#2a5298] pb-2 font-semibold text-center">ID Card Preview</h2>
+                <div class="flex flex-col xl:flex-row gap-8 items-start justify-center">
+                    <!-- Front Card Wrapper -->
+                    <div class="flex flex-col items-center gap-2" id="frontCardWrapper">
+                        <div class="id-card card-front" id="cardFront">
+                            <div class="card-header">
+                            </div>
+                            
+                            <img id="logoFront" src="Asset/logo.png" alt="Imtiaz Logo" class="card-logo">
+                            
+                            <div class="card-photo">
+                                <img id="cardPhotoImg" src="" alt="Employee Photo">
+                            </div>
+
+                            <div class="card-name" id="cardName">Muhammad Saqib Hussain</div>
+                            <div class="card-designation" id="cardDesignation">UI/UX Developer</div>
+
+                            <div class="card-info">
+                                <div class="card-info-row">
+                                    <span class="card-info-label">Employee ID :</span>
+                                    <span class="card-info-value" id="cardEmployeeId">58340</span>
+                                </div>
+                                <div class="card-info-row">
+                                    <span class="card-info-label">Division :</span>
+                                    <span class="card-info-value" id="cardDivision">Information Technology</span>
+                                </div>
+                                <div class="card-info-row">
+                                    <span class="card-info-label">Location :</span>
+                                    <span class="card-info-value" id="cardLocation">Head Office</span>
+                                </div>
+                            </div>
+
+                            <div class="card-signature">
+                                <div class="card-signature-image">
+                                    <!-- Signature image placeholder -->
+                                </div>
+                                <div class="card-signature-text">
+                                    <strong>Issuing Authority</strong><br>
+                                    General Manager HR & OD
+                                </div>
+                            </div>
+
+                            <div class="card-footer"></div>
+                        </div>
+                        <div class="flex gap-3 justify-center mt-4">
+                            <button type="button" class="w-10 h-10 flex items-center justify-center rounded-full text-white bg-gray-600 hover:bg-gray-700 transition-colors shadow-sm btn-print-individual" onclick="printCard('front')" aria-label="Print Front Card" title="Print">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                            </button>
+                            <button type="button" class="w-10 h-10 flex items-center justify-center rounded-full text-white bg-[#17a2b8] hover:bg-[#138496] transition-colors shadow-sm btn-save-individual" onclick="saveCardAsImage('front')" aria-label="Save Front Card as Image" title="Save Image">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Back Card Wrapper -->
+                    <div class="flex flex-col items-center gap-2" id="backCardWrapper">
+                        <div class="id-card card-back" id="cardBack">
+                            <div class="card-header">
+                            </div>
+
+                            <div class="back-section">
+                                <div class="back-label">Father's Name</div>
+                                <div class="back-value" id="cardFatherName">Muhammad Saleem</div>
+                            </div>
+
+                            <div class="back-section">
+                                <div class="back-label">CNIC</div>
+                                <div class="back-value" id="cardCnic">42201-4262132-5</div>
+                            </div>
+
+                            <div class="back-section">
+                                <div class="back-label">Blood Group:</div>
+                                <div class="back-value" id="cardBloodGroup">N/A</div>
+                            </div>
+
+                            <div class="back-section">
+                                <div class="back-label">Address:</div>
+                                <div class="back-value" id="cardAddress">House no. R-125, 13D/2, PRECHS, Gulshan e Iqbal, Karachi.</div>
+                            </div>
+
+                            <div class="back-section">
+                                <div class="back-label">Card Issue Date:</div>
+                                <div class="back-value" id="cardIssueDate">02-Jan-2023</div>
+                            </div>
+
+                            <div class="back-divider"></div>
+
+                            <div class="return-info">
+                                <div class="return-title">If found please return to:</div>
+                                <img id="logoBack" src="Asset/logo.png" alt="Imtiaz Logo" class="return-logo">
+                                <div class="return-address">
+                                    <strong>Head Office:</strong> Level 7, Prestige Trade Center, SNCC 1/1-A<br>
+                                    Block-3 K.C.H.S,<br>
+                                    Main Shaheed-e-Millat Road,<br>
+                                    Karachi-Pakistan.
+                                </div>
+                                <div class="return-contact">
+                                    📞 021 111 (IMTIAZ) 468 429<br>
+                                    ✉ info@imtiaz.com.pk<br>
+                                    🌐 www.imtiaz.com.pk
+                                </div>
+                            </div>
+
+                            <div class="card-footer"></div>
+                        </div>
+                        <div class="flex gap-3 justify-center mt-4">
+                            <button type="button" class="w-10 h-10 flex items-center justify-center rounded-full text-white bg-gray-600 hover:bg-gray-700 transition-colors shadow-sm btn-print-individual" onclick="printCard('back')" aria-label="Print Back Card" title="Print">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                            </button>
+                            <button type="button" class="w-10 h-10 flex items-center justify-center rounded-full text-white bg-[#17a2b8] hover:bg-[#138496] transition-colors shadow-sm btn-save-individual" onclick="saveCardAsImage('back')" aria-label="Save Back Card as Image" title="Save Image">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Image preview functionality
+        const employeePhotoInput = document.getElementById('employeePhoto');
+        const photoPreview = document.getElementById('photoPreview');
+        const companyLogoInput = document.getElementById('companyLogo');
+        const logoPreview = document.getElementById('logoPreview');
+
+        // Handle company logo upload
+        companyLogoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    // Update card logos
+                    document.getElementById('logoFront').src = event.target.result;
+                    document.getElementById('logoBack').src = event.target.result;
+                    // Update preview
+                    logoPreview.innerHTML = `<img src="${event.target.result}" alt="Company Logo Preview">`;
+                    logoPreview.classList.remove('empty');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Handle employee photo upload
+        employeePhotoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    photoPreview.innerHTML = `<img src="${event.target.result}" alt="Employee Photo Preview">`;
+                    photoPreview.classList.remove('empty');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Generate card functionality
+        const generateBtn = document.getElementById('generateBtn');
+        const printBtn = document.getElementById('printBtn');
+        const previewSection = document.getElementById('previewSection');
+
+        generateBtn.addEventListener('click', function() {
+            // Validate forms
+            const frontForm = document.getElementById('frontForm');
+            const backForm = document.getElementById('backForm');
+
+            if (!frontForm.checkValidity() || !backForm.checkValidity()) {
+                alert('Please fill in all required fields before generating the card.');
+                
+                // Focus on first invalid field
+                const firstInvalid = document.querySelector('input:invalid, textarea:invalid, select:invalid');
+                if (firstInvalid) {
+                    firstInvalid.focus();
+                }
+                return;
+            }
+
+            // Check if photo is uploaded
+            if (!employeePhotoInput.files[0]) {
+                alert('Please upload an employee photo.');
+                employeePhotoInput.focus();
+                return;
+            }
+
+            // Get form values
+            const employeeName = document.getElementById('employeeName').value;
+            const designation = document.getElementById('designation').value;
+            const employeeId = document.getElementById('employeeId').value;
+            const division = document.getElementById('division').value;
+            const location = document.getElementById('location').value;
+            const fatherName = document.getElementById('fatherName').value;
+            const cnic = document.getElementById('cnic').value;
+            const bloodGroup = document.getElementById('bloodGroup').value;
+            const address = document.getElementById('address').value;
+            const issueDate = document.getElementById('issueDate').value;
+
+            // Update front card
+            document.getElementById('cardName').textContent = employeeName;
+            document.getElementById('cardDesignation').textContent = designation;
+            document.getElementById('cardEmployeeId').textContent = employeeId;
+            document.getElementById('cardDivision').textContent = division;
+            document.getElementById('cardLocation').textContent = location;
+
+            // Update photo
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('cardPhotoImg').src = event.target.result;
+            };
+            reader.readAsDataURL(employeePhotoInput.files[0]);
+
+            // Update back card
+            document.getElementById('cardFatherName').textContent = fatherName;
+            document.getElementById('cardCnic').textContent = cnic;
+            document.getElementById('cardBloodGroup').textContent = bloodGroup;
+            document.getElementById('cardAddress').textContent = address;
+
+            // Format date
+            const date = new Date(issueDate);
+            const formattedDate = date.toLocaleDateString('en-GB', { 
+                day: '2-digit', 
+                month: 'short', 
+                year: 'numeric' 
+            }).replace(/ /g, '-');
+            document.getElementById('cardIssueDate').textContent = formattedDate;
+
+            // Show loading state
+            previewSection.innerHTML = `
+                <div class="loading-container">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Generating ID Card...</div>
+                </div>
+            `;
+            previewSection.classList.add('active');
+
+            // Scroll to preview
+            previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // Show cards after 2 seconds
+            setTimeout(function() {
+                // Restore the cards HTML
+                previewSection.innerHTML = `
+                    <h2>ID Card Preview</h2>
+                    <div class="cards-container">
+                        <!-- Front Card Wrapper -->
+                        <div class="card-wrapper" id="frontCardWrapper">
+                            <div class="id-card card-front" id="cardFront">
+                                <div class="card-header"></div>
+                                <img id="logoFront" src="Asset/logo.png" alt="Imtiaz Logo" class="card-logo">
+                                <div class="card-photo">
+                                    <img id="cardPhotoImg" src="" alt="Employee Photo">
+                                </div>
+                                <div class="card-name" id="cardName">${employeeName}</div>
+                                <div class="card-designation" id="cardDesignation">${designation}</div>
+                                <div class="card-info">
+                                    <div class="card-info-row">
+                                        <span class="card-info-label">Employee ID :</span>
+                                        <span class="card-info-value" id="cardEmployeeId">${employeeId}</span>
+                                    </div>
+                                    <div class="card-info-row">
+                                        <span class="card-info-label">Division :</span>
+                                        <span class="card-info-value" id="cardDivision">${division}</span>
+                                    </div>
+                                    <div class="card-info-row">
+                                        <span class="card-info-label">Location :</span>
+                                        <span class="card-info-value" id="cardLocation">${location}</span>
+                                    </div>
+                                </div>
+                                <div class="card-signature">
+                                    <div class="card-signature-image"></div>
+                                    <div class="card-signature-text">
+                                        <strong>Issuing Authority</strong><br>
+                                        General Manager HR & OD
+                                    </div>
+                                </div>
+                                <div class="card-footer"></div>
+                            </div>
+                            <div class="card-actions">
+                                <button type="button" class="btn-print-individual" onclick="printCard('front')" aria-label="Print Front Card">Print</button>
+                                <button type="button" class="btn-save-individual" onclick="saveCardAsImage('front')" aria-label="Save Front Card as Image">Save</button>
+                            </div>
+                        </div>
+
+                        <!-- Back Card Wrapper -->
+                        <div class="card-wrapper" id="backCardWrapper">
+                            <div class="id-card card-back" id="cardBack">
+                                <div class="card-header"></div>
+
+                                <div class="back-section">
+                                    <div class="back-label">Father's Name</div>
+                                    <div class="back-value" id="cardFatherName">${fatherName}</div>
+                                </div>
+
+                                <div class="back-section">
+                                    <div class="back-label">CNIC</div>
+                                    <div class="back-value" id="cardCnic">${cnic}</div>
+                                </div>
+
+                                <div class="back-section">
+                                    <div class="back-label">Blood Group:</div>
+                                    <div class="back-value" id="cardBloodGroup">${bloodGroup}</div>
+                                </div>
+
+                                <div class="back-section">
+                                    <div class="back-label">Address:</div>
+                                    <div class="back-value" id="cardAddress">${address}</div>
+                                </div>
+
+                                <div class="back-section">
+                                    <div class="back-label">Card Issue Date:</div>
+                                    <div class="back-value" id="cardIssueDate">${formattedDate}</div>
+                                </div>
+
+                                <div class="back-divider"></div>
+
+                                <div class="return-info">
+                                    <div class="return-title">If found please return to:</div>
+                                    <img id="logoBack" src="Asset/logo.png" alt="Imtiaz Logo" class="return-logo">
+                                    <div class="return-address">
+                                        <strong>Head Office:</strong> Level 7, Prestige Trade Center, SNCC 1/1-A<br>
+                                        Block-3 K.C.H.S,<br>
+                                        Main Shaheed-e-Millat Road,<br>
+                                        Karachi-Pakistan.
+                                    </div>
+                                    <div class="return-contact">
+                                        📞 021 111 (IMTIAZ) 468 429<br>
+                                        ✉ info@imtiaz.com.pk<br>
+                                        🌐 www.imtiaz.com.pk
+                                    </div>
+                                </div>
+
+                                <div class="card-footer"></div>
+                            </div>
+                            <div class="card-actions">
+                                <button type="button" class="btn-print-individual" onclick="printCard('back')" aria-label="Print Back Card">Print</button>
+                                <button type="button" class="btn-save-individual" onclick="saveCardAsImage('back')" aria-label="Save Back Card as Image">Save</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Re-apply images
+                if (employeePhotoInput.files[0]) {
+                    const photoReader = new FileReader();
+                    photoReader.onload = function(event) {
+                        document.getElementById('cardPhotoImg').src = event.target.result;
+                    };
+                    photoReader.readAsDataURL(employeePhotoInput.files[0]);
+                }
+                
+                if (companyLogoInput.files[0]) {
+                    const logoReader = new FileReader();
+                    logoReader.onload = function(event) {
+                        document.getElementById('logoFront').src = event.target.result;
+                        document.getElementById('logoBack').src = event.target.result;
+                    };
+                    logoReader.readAsDataURL(companyLogoInput.files[0]);
+                }
+                
+                printBtn.style.display = 'block';
+            }, 2000);
+        });
+
+        // Print functionality
+        printBtn.addEventListener('click', function() {
+            window.print();
+        });
+
+        // Print individual card function
+        function printCard(side) {
+            const frontWrapper = document.getElementById('frontCardWrapper');
+            const backWrapper = document.getElementById('backCardWrapper');
+            
+            if (side === 'front') {
+                backWrapper.classList.add('print-hide');
+                frontWrapper.classList.remove('print-hide');
+            } else {
+                frontWrapper.classList.add('print-hide');
+                backWrapper.classList.remove('print-hide');
+            }
+            
+            window.print();
+            
+            // Remove print-hide class after printing
+            setTimeout(() => {
+                frontWrapper.classList.remove('print-hide');
+                backWrapper.classList.remove('print-hide');
+            }, 100);
+        }
+
+        // Save card as image - Browser security fix with base64 conversion
+        async function saveCardAsImage(side) {
+            const cardElement = side === 'front' 
+                ? document.getElementById('cardFront') 
+                : document.getElementById('cardBack');
+            
+            try {
+                // Show loading message
+                const allButtons = document.querySelectorAll('.btn-save-individual');
+                allButtons.forEach(btn => {
+                    if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(side)) {
+                        btn.textContent = 'Saving...';
+                        btn.disabled = true;
+                    }
+                });
+
+                // Convert all images to base64 to avoid CORS issues
+                const images = cardElement.querySelectorAll('img');
+                const imagePromises = Array.from(images).map(async (img) => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth || img.width;
+                        canvas.height = img.naturalHeight || img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+                        const dataUrl = canvas.toDataURL('image/png');
+                        img.setAttribute('data-original-src', img.src);
+                        img.src = dataUrl;
+                    } catch (e) {
+                        console.warn('Could not convert image:', e);
+                    }
+                });
+
+                await Promise.all(imagePromises);
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                // Load html2canvas library
+                if (typeof html2canvas === 'undefined') {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                    await new Promise((resolve, reject) => {
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.head.appendChild(script);
+                    });
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+
+                // Capture the card
+                const canvas = await html2canvas(cardElement, {
+                    backgroundColor: '#ffffff',
+                    scale: 3,
+                    logging: false,
+                    useCORS: false,
+                    allowTaint: false
+                });
+
+                // Restore original image sources
+                images.forEach(img => {
+                    const originalSrc = img.getAttribute('data-original-src');
+                    if (originalSrc) {
+                        img.src = originalSrc;
+                        img.removeAttribute('data-original-src');
+                    }
+                });
+
+                // Convert and download
+                const employeeName = document.getElementById('employeeName').value || 'Employee';
+                const sanitizedName = employeeName.replace(/[^a-zA-Z0-9]/g, '_');
+                
+                const dataUrl = canvas.toDataURL('image/png', 1.0);
+                const link = document.createElement('a');
+                link.download = `${sanitizedName}_ID_Card_${side}.png`;
+                link.href = dataUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // Restore buttons
+                allButtons.forEach(btn => {
+                    btn.textContent = 'SAVE';
+                    btn.disabled = false;
+                });
+
+            } catch (error) {
+                console.error('Save error:', error);
+                
+                // Restore original images if error
+                const images = cardElement.querySelectorAll('img');
+                images.forEach(img => {
+                    const originalSrc = img.getAttribute('data-original-src');
+                    if (originalSrc) {
+                        img.src = originalSrc;
+                        img.removeAttribute('data-original-src');
+                    }
+                });
+                
+                alert('Could not save image. Please use the PRINT button to save as PDF.');
+                
+                // Restore buttons
+                const allButtons = document.querySelectorAll('.btn-save-individual');
+                allButtons.forEach(btn => {
+                    btn.textContent = 'SAVE';
+                    btn.disabled = false;
+                });
+            }
+        }
+
+        // Set default date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('issueDate').value = today;
+
+        // WCAG: Add keyboard navigation support
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'p') {
+                e.preventDefault();
+                if (previewSection.classList.contains('active')) {
+                    window.print();
+                }
+            }
+        });
+
+        // Form validation feedback  
+        const inputs = document.querySelectorAll('input[required], textarea[required]');
+        inputs.forEach(input => {
+            input.addEventListener('invalid', function(e) {
+                e.preventDefault();
+                this.classList.add('error');
+            });
+
+            input.addEventListener('input', function() {
+                if (this.validity.valid) {
+                    this.classList.remove('error');
+                }
+            });
+        });
+    </script>
+</body>
+</html> 
